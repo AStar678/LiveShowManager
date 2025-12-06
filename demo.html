@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主播打赏实时榜单 - LiveShow Rank</title>
+    <style>
+        /* --- 莫兰迪/冷色调风格 CSS --- */
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #f4f6f8; /* 浅灰冷色背景 */
+            color: #4a5568; /* 深灰文字 */
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #2d3748;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background-color: #e6fffa;
+            color: #2c7a7b; /* 莫兰迪绿 */
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            text-align: left;
+            padding: 15px;
+            background-color: #ebf4ff; /* 极淡的冷蓝 */
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 2px solid #cbd5e0;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 15px;
+        }
+
+        /* 前三名高亮样式 */
+        tr:nth-child(1) td { color: #d69e2e; font-weight: bold; } /* 金 */
+        tr:nth-child(2) td { color: #718096; font-weight: bold; } /* 银 */
+        tr:nth-child(3) td { color: #b7791f; font-weight: bold; } /* 铜 */
+
+        .amount-col {
+            text-align: right;
+            font-family: 'Consolas', monospace;
+        }
+        
+        th.amount-header {
+            text-align: right;
+        }
+
+        .refresh-btn {
+            background-color: #667eea; /* 莫兰迪紫蓝 */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 14px;
+        }
+
+        .refresh-btn:hover {
+            background-color: #5a67d8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>🏆 主播打赏排行榜 (Top 50)</h1>
+            <p style="font-size: 12px; color: #a0aec0; margin-top: 5px;">数据来源：LiveShowManage 后台系统</p>
+        </div>
+        <button class="refresh-btn" onclick="fetchData()">🔄 立即刷新</button>
+    </header>
+
+    <div id="status-bar" style="margin-bottom: 10px; text-align: right; font-size: 12px; color: #718096;">
+        等待加载...
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th width="10%">排名</th>
+                <th width="40%">主播 ID</th>
+                <th class="amount-header">累计打赏金额 (CNY)</th>
+            </tr>
+        </thead>
+        <tbody id="ranking-body">
+            </tbody>
+    </table>
+    
+    <div id="loading-msg" class="loading">正在连接服务器...</div>
+</div>
+
+<script>
+    // 后端接口地址
+    const API_URL = 'http://localhost:8080/api/rank/top50';
+
+    async function fetchData() {
+        const tbody = document.getElementById('ranking-body');
+        const loadingMsg = document.getElementById('loading-msg');
+        const statusBar = document.getElementById('status-bar');
+        
+        try {
+            const response = await fetch(API_URL);
+            
+            if (!response.ok) {
+                throw new Error('网络响应异常');
+            }
+
+            const data = await response.json();
+            
+            // 清空现有数据
+            tbody.innerHTML = '';
+            loadingMsg.style.display = 'none';
+
+            // 更新时间
+            const now = new Date();
+            statusBar.innerHTML = `最后更新: ${now.toLocaleTimeString()} (共 ${data.length} 条记录)`;
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 20px;">暂无数据，请先生成打赏记录</td></tr>';
+                return;
+            }
+
+            // 遍历并渲染数据
+            data.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                
+                // 格式化金额 (加千分位)
+                const formattedAmount = new Intl.NumberFormat('zh-CN', { 
+                    style: 'currency', 
+                    currency: 'CNY' 
+                }).format(item.totalAmount);
+
+                tr.innerHTML = `
+                    <td>#${index + 1}</td>
+                    <td>🆔 ${item.showerId}</td>
+                    <td class="amount-col">${formattedAmount}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+        } catch (error) {
+            console.error('获取失败:', error);
+            loadingMsg.innerHTML = `<span style="color: #e53e3e;">⚠️ 连接失败，请确保 Java 后端已启动并添加了 @CrossOrigin</span>`;
+            loadingMsg.style.display = 'block';
+        }
+    }
+
+    // 页面加载后立即获取一次
+    window.onload = fetchData;
+
+    // 每 10 秒自动刷新一次 (配合后端缓存逻辑)
+    setInterval(fetchData, 10000);
+
+</script>
+
+</body>
+</html>

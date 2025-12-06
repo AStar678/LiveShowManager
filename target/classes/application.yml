@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: LiveShowManage
+  datasource:
+    # 数据库连接 URL
+    # rewriteBatchedStatements=true 对你的批量插入性能至关重要，请勿删除
+    url: jdbc:mysql://localhost:3306/LiveShowManage?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=GMT%2B8&rewriteBatchedStatements=true
+    username: root
+    # 你的数据库密码
+    password: "247365"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  configuration:
+    # 开启驼峰命名转换 (数据库 shower_id -> Java showerId)
+    # 如果不开启，查出来的数据全是 null
+    map-underscore-to-camel-case: true
+
+# 日志配置 (配合Python脚本生成的包名 com.bjtu.homework)
+logging:
+  level:
+    com:
+      bjtu:
+        homework: INFO
